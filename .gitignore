@@ -1,6 +1,9 @@
-# Python
+# Byte-compiled
 __pycache__/
 *.py[cod]
+*.ipynb_checkpoints
+
+# Env
 .venv/
 
 # OS
