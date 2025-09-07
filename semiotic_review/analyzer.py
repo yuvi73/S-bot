@@ -10,7 +10,7 @@ from radon.complexity import cc_visit
 
 AMBIGUOUS_NAME_RE = re.compile(r'^(data|info|tmp|val|obj|item|res|arr|list|dict|flag|foo|bar|baz)$', re.I)
 BOOLEAN_MISLEAD_RE = re.compile(r'^(is|has|can|should)(?![A-Z_]).*', re.I)
-MAGIC_NUMBER_EXCEPTIONS = {0,1,-1,2}
+MAGIC_NUMBER_EXCEPTIONS = {0, 1, -1, 2, 42}
 
 @dataclass
 class Issue:
