@@ -10,7 +10,7 @@ from radon.complexity import cc_visit
 
 AMBIGUOUS_NAME_RE = re.compile(r'^(data|info|tmp|val|obj|item|res|arr|list|dict|flag|foo|bar|baz)$', re.I)
 BOOLEAN_MISLEAD_RE = re.compile(r'^(is|has|can|should)(?![A-Z_]).*', re.I)
-MAGIC_NUMBER_EXCEPTIONS = {0,1,-1,2}
+MAGIC_NUMBER_EXCEPTIONS = {0, 1, -1, 2, 42}
 
 @dataclass
 class Issue:
@@ -26,8 +26,8 @@ class FileReport:
     issues: List[Issue]
 
 
-def _walk_py_files(root: Path) -> List[Path]:
-    return [p for p in root.rglob('*.py') if '.venv' not in p.parts and '.git' not in p.parts]
+def _walk_files(root: Path) -> List[Path]:
+    return [p for p in root.rglob('*') if p.suffix in {'.py','.js','.ts'} and '.venv' not in p.parts and '.git' not in p.parts]
 
 
 def analyze_file(path: Path) -> FileReport:
@@ -98,8 +98,15 @@ def analyze_file(path: Path) -> FileReport:
 
 def analyze_repo(root: Path) -> Dict[str, Any]:
     reports: List[FileReport] = []
-    for p in _walk_py_files(root):
-        reports.append(analyze_file(p))
+    from .js_analyzer import analyze_js_file, FileReport as JSFileReport
+    for p in _walk_files(root):
+        
+        if p.suffix == '.py':
+            reports.append(analyze_file(p))
+        else:
+            jsr = analyze_js_file(p)
+            # unify dataclass types by mapping JS issues to dicts later
+            reports.append(JSFileReport(jsr.path, jsr.issues))
     total = sum(len(r.issues) for r in reports)
     return {
         'root': str(root),
