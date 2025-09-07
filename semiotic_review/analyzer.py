@@ -44,24 +44,24 @@ def analyze_file(path: Path) -> FileReport:
         if isinstance(node, ast.Name):
             name = node.id
             if AMBIGUOUS_NAME_RE.match(name):
-                issues.append(Issue(str(path), getattr(node, 'lineno', 1), 'AMBIGUOUS_NAME', f"Ambiguous name '{name}'"))
+                issues.append(Issue(str(path), getattr(node, 'lineno', 1), 'AMBIGUOUS_NAME', f"Ambiguous name '{name}' — signifier lacks denotation; readers may project unintended meanings"))
         if isinstance(node, ast.arg):
             name = node.arg
             if AMBIGUOUS_NAME_RE.match(name):
-                issues.append(Issue(str(path), getattr(node, 'lineno', 1), 'AMBIGUOUS_PARAM', f"Ambiguous parameter '{name}'"))
+                issues.append(Issue(str(path), getattr(node, 'lineno', 1), 'AMBIGUOUS_PARAM', f"Ambiguous parameter '{name}' — sign fails to cue role/affordance"))
 
     # 2) Boolean naming semantics
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign):
             for t in node.targets:
                 if isinstance(t, ast.Name) and BOOLEAN_MISLEAD_RE.match(t.id):
-                    issues.append(Issue(str(path), node.lineno, 'BOOLEAN_NAME', f"Boolean-like name '{t.id}' assigned non-bool or unclear value"))
+                    issues.append(Issue(str(path), node.lineno, 'BOOLEAN_NAME', f"Boolean-like name '{t.id}' suggests truth-value sign but denotes a non-boolean; interpretant likely mismatched"))
 
     # 3) Deep nesting / cyclomatic complexity
     ccs = cc_visit(code)
     for c in ccs:
         if c.complexity >= 10:
-            issues.append(Issue(str(path), c.lineno, 'HIGH_COMPLEXITY', f"{c.name} cyclomatic complexity {c.complexity}", 'warning'))
+            issues.append(Issue(str(path), c.lineno, 'HIGH_COMPLEXITY', f"{c.name} high branching ({c.complexity}) — structural sign overload; hard to parse", 'warning'))
 
     # 4) Long functions
     for node in ast.walk(tree):
@@ -69,20 +69,20 @@ def analyze_file(path: Path) -> FileReport:
             end = getattr(node, 'end_lineno', node.lineno)
             length = end - node.lineno + 1
             if length >= 50:
-                issues.append(Issue(str(path), node.lineno, 'LONG_FUNCTION', f"Function '{node.name}' is {length} lines", 'warning'))
+                issues.append(Issue(str(path), node.lineno, 'LONG_FUNCTION', f"Function '{node.name}' length {length} — sign cluster too large; harms chunking", 'warning'))
 
     # 5) Magic numbers
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
             if node.value not in MAGIC_NUMBER_EXCEPTIONS:
-                issues.append(Issue(str(path), getattr(node, 'lineno', 1), 'MAGIC_NUMBER', f"Magic number {node.value}; consider a named constant"))
+                issues.append(Issue(str(path), getattr(node, 'lineno', 1), 'MAGIC_NUMBER', f"Magic number {node.value} — numeral without legend; name it to stabilize interpretation"))
 
     # 6) TODO/FIXME and vague comments
     for i, line in enumerate(code.splitlines(), start=1):
         l = line.strip()
         if l.startswith('#'):
             if 'TODO' in l or 'FIXME' in l:
-                issues.append(Issue(str(path), i, 'TODO_FIXME', 'Unresolved TODO/FIXME present', 'warning'))
+                issues.append(Issue(str(path), i, 'TODO_FIXME', 'Unresolved TODO/FIXME — meta-sign announces incompleteness; destabilizes interpretation', 'warning'))
             if re.search(r'thing|stuff|obvious|simple', l, re.I):
                 issues.append(Issue(str(path), i, 'VAGUE_COMMENT', 'Vague comment language', 'info'))
 
@@ -91,7 +91,7 @@ def analyze_file(path: Path) -> FileReport:
         if isinstance(node, ast.If):
             cond_text = ast.get_source_segment(code, node.test) or ''
             if sum(1 for _ in ast.walk(node.test) if isinstance(_, ast.BoolOp)) >= 2:
-                issues.append(Issue(str(path), node.lineno, 'COMPLEX_CONDITION', f"Complex condition: {cond_text[:80]}...", 'info'))
+                issues.append(Issue(str(path), node.lineno, 'COMPLEX_CONDITION', f"Complex condition — multiple boolean operators; competing signs increase misread risk: {cond_text[:80]}...", 'info'))
 
     return FileReport(str(path), issues)
 

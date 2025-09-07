@@ -32,18 +32,18 @@ def analyze_js_file(path: Path) -> FileReport:
         for m in re.finditer(r'(?:var|let|const)\s+([a-zA-Z_$][\w$]*)', line):
             name = m.group(1)
             if AMBIGUOUS.match(name):
-                issues.append(Issue(str(path), i, 'JS_AMBIGUOUS_NAME', f"Ambiguous identifier '{name}'"))
+                issues.append(Issue(str(path), i, 'JS_AMBIGUOUS_NAME', f"Ambiguous identifier '{name}' — signifier with weak denotation; readers infer the wrong role"))
         for m in re.finditer(r'function\s+([a-zA-Z_$][\w$]*)\s*\(', line):
             name = m.group(1)
             if AMBIGUOUS.match(name):
-                issues.append(Issue(str(path), i, 'JS_AMBIGUOUS_FUNC', f"Ambiguous function name '{name}'"))
+                issues.append(Issue(str(path), i, 'JS_AMBIGUOUS_FUNC', f"Ambiguous function name '{name}' — function’s sign fails to cue its effect"))
 
     # 2) Boolean naming semantics (prefer is/has/can/should for booleans)
     for i, line in enumerate(lines, start=1):
         for m in re.finditer(r'(?:var|let|const)\s+([a-zA-Z_$][\w$]*)\s*=\s*(true|false)', line):
             name = m.group(1)
             if not BOOL_PREFIX.match(name):
-                issues.append(Issue(str(path), i, 'JS_BOOL_NAME', f"Boolean '{name}' should use is/has/can/should prefix"))
+                issues.append(Issue(str(path), i, 'JS_BOOL_NAME', f"Boolean '{name}' — sign form should cue polarity (is/has/can/should) to align interpretant"))
 
     # 3) Magic numbers (excluding 0,1,-1,2)
     for i, line in enumerate(lines, start=1):
@@ -53,16 +53,16 @@ def analyze_js_file(path: Path) -> FileReport:
                 # ignore years in comments
                 if re.search(r'^\s*//', line) and re.search(r'20\d{2}', line):
                     continue
-                issues.append(Issue(str(path), i, 'JS_MAGIC_NUMBER', f"Magic number {val}; consider a named constant"))
+                issues.append(Issue(str(path), i, 'JS_MAGIC_NUMBER', f"Magic number {val} — numeral without legend; introduce a named constant to anchor meaning"))
 
     # 4) TODO/FIXME
     for i, line in enumerate(lines, start=1):
         if 'TODO' in line or 'FIXME' in line:
-            issues.append(Issue(str(path), i, 'JS_TODO_FIXME', 'Unresolved TODO/FIXME present', 'warning'))
+            issues.append(Issue(str(path), i, 'JS_TODO_FIXME', 'Unresolved TODO/FIXME — meta-sign of incompleteness; destabilizes interpretation', 'warning'))
 
     # 5) Complex conditionals (count &&/||)
     for i, line in enumerate(lines, start=1):
         if line.count('&&') + line.count('||') >= 3:
-            issues.append(Issue(str(path), i, 'JS_COMPLEX_CONDITION', 'Complex boolean expression', 'info'))
+            issues.append(Issue(str(path), i, 'JS_COMPLEX_CONDITION', 'Complex boolean expression — operator stack as noisy sign stream; risks misparse', 'info'))
 
     return FileReport(str(path), issues)
